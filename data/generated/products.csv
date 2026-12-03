@@ -1,0 +1,51 @@
+product_id,product_name,category,supplier,unit_price,initial_stock,reorder_level
+P001,Notebook,Notebooks,Northstar Paper Co.,38.86,125,18
+P002,Ballpoint Pens,Writing,Brightline Stationery,43.03,33,24
+P003,Pencils,Art Supplies,Pioneer School Goods,5.39,104,30
+P004,Water Bottle,Bags,Cedar Supply House,38.23,135,26
+P005,School Bag,Accessories,Bluebird Retail Partners,7.06,155,18
+P006,Markers,Notebooks,Northstar Paper Co.,19.01,49,29
+P007,Eraser Set,Writing,Brightline Stationery,32.45,84,26
+P008,Document Files,Art Supplies,Pioneer School Goods,22.58,92,13
+P009,Calculator,Bags,Cedar Supply House,28.06,162,9
+P010,Highlighters,Accessories,Bluebird Retail Partners,41.5,64,22
+P011,Sketch Pad,Notebooks,Northstar Paper Co.,38.08,132,16
+P012,Geometry Set,Writing,Brightline Stationery,48.55,91,28
+P013,Sticky Notes,Art Supplies,Pioneer School Goods,39.08,142,12
+P014,Pencil Case,Bags,Cedar Supply House,23.73,100,9
+P015,Ruler,Accessories,Bluebird Retail Partners,8.35,139,23
+P016,Crayons,Notebooks,Northstar Paper Co.,37.42,79,30
+P017,Glue Stick,Writing,Brightline Stationery,16.79,165,16
+P018,Index Cards,Art Supplies,Pioneer School Goods,23.87,148,12
+P019,Binder,Bags,Cedar Supply House,7.15,130,18
+P020,Correction Tape,Accessories,Bluebird Retail Partners,11.92,110,23
+P021,Color Pencils,Notebooks,Northstar Paper Co.,22.28,45,27
+P022,Drawing Paper,Writing,Brightline Stationery,35.23,35,15
+P023,Scissors,Art Supplies,Pioneer School Goods,41.73,90,26
+P024,Folder,Bags,Cedar Supply House,19.83,164,14
+P025,Desk Organizer,Accessories,Bluebird Retail Partners,34.36,122,11
+P026,Notebook 2,Notebooks,Northstar Paper Co.,10.59,149,8
+P027,Ballpoint Pens 2,Writing,Brightline Stationery,39.5,145,23
+P028,Pencils 2,Art Supplies,Pioneer School Goods,35.47,64,25
+P029,Water Bottle 2,Bags,Cedar Supply House,23.35,101,21
+P030,School Bag 2,Accessories,Bluebird Retail Partners,7.63,59,10
+P031,Markers 2,Notebooks,Northstar Paper Co.,33.66,125,18
+P032,Eraser Set 2,Writing,Brightline Stationery,28.58,32,25
+P033,Document Files 2,Art Supplies,Pioneer School Goods,32.0,111,20
+P034,Calculator 2,Bags,Cedar Supply House,28.29,147,14
+P035,Highlighters 2,Accessories,Bluebird Retail Partners,2.27,75,18
+P036,Sketch Pad 2,Notebooks,Northstar Paper Co.,11.32,64,17
+P037,Geometry Set 2,Writing,Brightline Stationery,42.77,25,13
+P038,Sticky Notes 2,Art Supplies,Pioneer School Goods,3.62,157,14
+P039,Pencil Case 2,Bags,Cedar Supply House,15.21,89,23
+P040,Ruler 2,Accessories,Bluebird Retail Partners,28.18,101,26
+P041,Crayons 2,Notebooks,Northstar Paper Co.,33.46,85,17
+P042,Glue Stick 2,Writing,Brightline Stationery,40.83,71,11
+P043,Index Cards 2,Art Supplies,Pioneer School Goods,1.87,37,10
+P044,Binder 2,Bags,Cedar Supply House,36.32,132,18
+P045,Correction Tape 2,Accessories,Bluebird Retail Partners,8.69,165,19
+P046,Color Pencils 2,Notebooks,Northstar Paper Co.,8.25,100,24
+P047,Drawing Paper 2,Writing,Brightline Stationery,22.72,46,16
+P048,Scissors 2,Art Supplies,Pioneer School Goods,15.6,130,22
+P049,Folder 2,Bags,Cedar Supply House,18.57,174,10
+P050,Desk Organizer 2,Accessories,Bluebird Retail Partners,6.56,74,30
