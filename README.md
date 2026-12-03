@@ -18,7 +18,7 @@ Streamlit dashboard powered by synthetic stationery-store data.
 - Pandas and NumPy: tabular data and numerical generation
 - Plotly: interactive charts
 - Pytest: automated checks
-- SQLite: planned for a later phase
+- SQLite: persistent product catalog
 
 ## Project structure
 
@@ -26,9 +26,12 @@ Streamlit dashboard powered by synthetic stationery-store data.
 MarketFlow/
 ├── analytics/             # Future analytics features
 ├── config/settings.py     # Shared paths and settings
+├── database/db.py         # SQLite setup and CSV import
 ├── data/generated/        # Synthetic CSV files
 ├── forecasting/           # Future forecasting features
 ├── modules/               # Future application modules
+├── pages/product_management.py
+├── products/product_manager.py
 ├── tests/                 # Pytest checks
 ├── utils/data_generator.py
 ├── app.py
@@ -64,9 +67,16 @@ first launch if neither file exists. See [data/README.md](data/README.md).
 streamlit run app.py
 ```
 
-The Dashboard section is functional. Products, Inventory, Sales, Analytics, and
-Demand Forecasting are clearly marked placeholders for future phases. Dashboard
-figures and metrics are calculated from the synthetic CSV records.
+The Dashboard section uses the synthetic CSV records. Product Management stores
+catalog changes in `data/marketflow.db`; the database is created on first app
+startup and imports `products.csv` once. A small metadata marker prevents a later
+restart from importing those original rows again or undoing catalog edits.
+
+Product Management supports catalog search and category filtering, adding and
+editing products, and active/inactive status. Deletion requires confirmation and
+is blocked when the product appears in the existing sales CSV; deactivate it to
+keep the sales reference safe. The original CSV files remain unchanged. Inventory,
+Sales, Analytics, and Demand Forecasting are still placeholders for later phases.
 
 ## Run tests
 
@@ -76,13 +86,24 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 1 — environment, synthetic data, and initial dashboard.**
+**Current phase: Phase 2A — SQLite database and product management.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
-2. Phase 2: product and inventory management
-3. Phase 3: sales, suppliers, and purchasing
-4. Phase 4: sales analytics and top-selling products
-5. Phase 5: demand forecasting and restocking recommendations
-6. Phase 6: testing, documentation, and deployment improvements
+2. Phase 2A: SQLite database and product management (completed)
+3. Phase 2B: inventory management
+4. Phase 3: sales, suppliers, and purchasing
+5. Phase 4: sales analytics and top-selling products
+6. Phase 5: demand forecasting and restocking recommendations
+7. Phase 6: testing, documentation, and deployment improvements
 
-SQLite-backed records and the later workflows are not part of Phase 1.
+SQLite is part of the product catalog in Phase 2A. Inventory movements and the
+other later workflows are not included in this phase.
+
+## Learning notes: SQLite and product records
+
+SQLite is a small database stored in one local file, so product edits persist
+between app runs without setting up a separate database server. The database
+module handles connections, schema creation, and the one-time CSV import. The
+product manager contains validation and parameterized SQL queries, while the
+Streamlit page handles forms and messages. `created_at` and `updated_at` are
+database timestamps; product IDs are generated independently from product names.
