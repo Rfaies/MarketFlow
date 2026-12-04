@@ -1,1 +1,1 @@
-"""Analytics modules for future phases."""
+"""Sales reporting and analysis helpers."""

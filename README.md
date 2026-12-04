@@ -24,7 +24,7 @@ Streamlit dashboard powered by synthetic stationery-store data.
 
 ```text
 MarketFlow/
-├── analytics/             # Future analytics features
+├── analytics/             # Sales analytics queries
 ├── config/settings.py     # Shared paths and settings
 ├── database/db.py         # SQLite setup and CSV import
 ├── data/generated/        # Synthetic CSV files
@@ -34,6 +34,7 @@ MarketFlow/
 ├── pages/inventory_management.py
 ├── pages/product_management.py
 ├── pages/sales_management.py
+├── pages/sales_analytics.py
 ├── products/product_manager.py
 ├── sales/sales_manager.py
 ├── suppliers/supplier_manager.py
@@ -126,6 +127,38 @@ The original synthetic `sales.csv` continues to power the Phase 1 dashboard and
 is not imported or modified by Sales Management. Sales History lists the actual
 sales recorded through this page, so it starts empty in a new database.
 
+## Sales Analytics (Phase 4A)
+
+Choose **Analytics** in the sidebar and select **Historical Synthetic Data** or
+**Recorded Store Sales**. The page reads the existing `sales.csv` for the first
+option and the SQLite `sales` / `sale_items` tables for the second. It never
+combines them or creates new CSV data. Synthetic `total_amount` values are
+stored as rupees and converted from their saved decimal text to integer paise;
+recorded totals and line subtotals are already saved in paise. The historical
+file's saved total is used as-is rather than recalculating it from a product's
+unit price.
+
+The inclusive date filter applies to the selected source. The overview shows
+revenue, sale count, units sold, and average sale, compared with the immediately
+previous period of the same number of calendar days. Revenue trends can group
+sales by day, week, or calendar month. Weeks start on Monday. Empty calendar
+periods are omitted from the chart rather than assigned made-up revenue.
+
+Product performance includes separate best-selling and least-selling rankings
+by units sold; products without sales in the selected range do not appear in the
+least-selling ranking. Revenue and category views use saved sale amounts. For
+recorded sales, names and categories come from the current catalog because the
+sales tables do not snapshot those labels. Historical categories are mapped
+from the existing products CSV. An empty source or date range gets an explicit
+empty-state message.
+
+Analytics uses shared calculations after normalizing either source into sale
+headers and item rows. SQLite queries link sale headers, line items, and current
+product categories using `JOIN`s and parameterized date filters. Grouping sale
+headers separately from line items prevents a multi-product sale total from
+being counted more than once. Analytics only reads data; it does not change
+inventory or sales.
+
 ## Supplier Management (Phase 3B)
 
 Supplier records live in a `suppliers` table with a text ID, unique
@@ -162,14 +195,14 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 3B — Supplier Management.**
+**Current phase: Phase 4A — Sales Analytics.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
 3. Phase 2B: inventory management (completed)
 4. Phase 3A: Sales Management (completed)
 5. Phase 3B: supplier management (completed; purchasing remains future work)
-6. Phase 4: sales analytics and top-selling products
+6. Phase 4A: sales analytics (completed)
 7. Phase 5: demand forecasting and restocking recommendations
 8. Phase 6: testing, documentation, and deployment improvements
 
