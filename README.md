@@ -36,6 +36,8 @@ MarketFlow/
 ├── pages/sales_management.py
 ├── products/product_manager.py
 ├── sales/sales_manager.py
+├── suppliers/supplier_manager.py
+├── pages/supplier_management.py
 ├── tests/                 # Pytest checks
 ├── utils/data_generator.py
 ├── app.py
@@ -124,6 +126,34 @@ The original synthetic `sales.csv` continues to power the Phase 1 dashboard and
 is not imported or modified by Sales Management. Sales History lists the actual
 sales recorded through this page, so it starts empty in a new database.
 
+## Supplier Management (Phase 3B)
+
+Supplier records live in a `suppliers` table with a text ID, unique
+case-insensitive name, contact fields, active status, and created/updated
+timestamps. `products.supplier_id` is a foreign key to that table. On startup,
+`initialize_suppliers()` adds that column to an older product table when needed,
+creates one supplier record for each distinct non-empty supplier name already
+stored on products, and links those products. A metadata marker makes the
+migration run only once; later launches do not replace edits or supplier links.
+The table is extended in place so inventory, sales, and product IDs remain
+intact. Original CSV files are not changed.
+
+Supplier Management supports searching, contact edits, activation controls, and
+a detail view with linked products, prices, current stock, and reorder levels.
+Product Management selects from active supplier records. Deactivating a
+supplier preserves its existing product links, but prevents new assignments.
+Under the existing product catalog rule, each product must keep a non-empty
+supplier name; the product form therefore requires an active supplier for new
+products.
+
+SQLite foreign keys connect a product to its supplier. The migration marker is
+a small saved flag in `app_metadata`, so Python can tell that legacy names have
+already been imported. Supplier and product SQL uses parameters (`?`) for
+values, which keeps entered text separate from SQL commands.
+
+To run the application, use `streamlit run app.py`. To run all checks, use
+`python -m pytest` from the project folder.
+
 ## Run tests
 
 ```powershell
@@ -132,20 +162,20 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 3A — Sales Management.**
+**Current phase: Phase 3B — Supplier Management.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
 3. Phase 2B: inventory management (completed)
 4. Phase 3A: Sales Management (completed)
-5. Phase 3B: suppliers and purchasing
+5. Phase 3B: supplier management (completed; purchasing remains future work)
 6. Phase 4: sales analytics and top-selling products
 7. Phase 5: demand forecasting and restocking recommendations
 8. Phase 6: testing, documentation, and deployment improvements
 
-SQLite stores the product catalog, current inventory, inventory movements, and
-sales. Supplier management, purchasing, analytics, and forecasting remain future
-work.
+SQLite stores the product catalog, current inventory, inventory movements,
+sales, supplier records, and product-supplier links. Purchasing, analytics, and
+forecasting remain future work.
 
 ## Learning notes: SQLite and product records
 

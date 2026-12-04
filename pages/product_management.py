@@ -15,6 +15,7 @@ from products.product_manager import (
     set_product_active,
     update_product,
 )
+from suppliers.supplier_manager import list_suppliers
 
 
 def render_product_management(database_error: str | None = None) -> None:
@@ -34,6 +35,7 @@ def render_product_management(database_error: str | None = None) -> None:
     try:
         total, active, categories = product_summary()
         products = list_products()
+        suppliers = list_suppliers()
     except DatabaseError as error:
         st.error(f"Could not read the product database: {error}")
         return
@@ -74,14 +76,23 @@ def render_product_management(database_error: str | None = None) -> None:
         with st.form("add_product_form", clear_on_submit=True):
             name = st.text_input("Product name")
             category_name = st.text_input("Category")
-            supplier = st.text_input("Supplier")
+            supplier_options = suppliers[suppliers["is_active"] == 1] if not suppliers.empty else suppliers
+            if supplier_options.empty:
+                supplier = ""
+                st.text_input("Supplier", value="No active supplier available", disabled=True)
+                supplier_id = None
+            else:
+                supplier_id = st.selectbox("Supplier", supplier_options["supplier_id"].tolist(),
+                    format_func=lambda sid: suppliers.loc[suppliers.supplier_id == sid, "supplier_name"].iloc[0],
+                    key="add_product_supplier")
+                supplier = suppliers.loc[suppliers.supplier_id == supplier_id, "supplier_name"].iloc[0]
             price = st.number_input("Unit price (₹)", min_value=0.01, value=1.00, step=0.25)
             stock = st.number_input("Initial stock", min_value=0, value=0, step=1)
             reorder = st.number_input("Reorder level", min_value=0, value=5, step=1)
             submitted = st.form_submit_button("Add product", type="primary")
         if submitted:
             try:
-                product_id = add_product(name, category_name, supplier, price, int(stock), int(reorder))
+                product_id = add_product(name, category_name, supplier, price, int(stock), int(reorder), supplier_id=supplier_id)
             except (ValueError, DatabaseError) as error:
                 st.error(f"Could not add product: {error}")
             else:
@@ -107,7 +118,25 @@ def render_product_management(database_error: str | None = None) -> None:
             with st.form("edit_product_form"):
                 edit_name = st.text_input("Product name", value=selected["product_name"])
                 edit_category = st.text_input("Category", value=selected["category"])
-                edit_supplier = st.text_input("Supplier", value=selected["supplier"])
+                active_suppliers = suppliers[suppliers["is_active"] == 1] if not suppliers.empty else suppliers
+                current_sid = selected.get("supplier_id")
+                selectable = active_suppliers.copy()
+                if current_sid and not (selectable["supplier_id"] == current_sid).any():
+                    st.caption(f"Current supplier: {selected['supplier']} (inactive). Choose an active supplier to change it.")
+                supplier_ids = selectable["supplier_id"].tolist()
+                options = ([None] if current_sid and current_sid not in supplier_ids else []) + supplier_ids
+                if options:
+                    edit_supplier_id = st.selectbox("Supplier", options,
+                        index=options.index(current_sid) if current_sid in options else 0,
+                        format_func=lambda sid: (f"Keep current: {selected['supplier']} (inactive)" if sid is None
+                            else selectable.loc[selectable.supplier_id == sid, "supplier_name"].iloc[0]),
+                        key="edit_product_supplier")
+                    edit_supplier = (selected["supplier"] if edit_supplier_id is None else
+                        selectable.loc[selectable.supplier_id == edit_supplier_id, "supplier_name"].iloc[0])
+                else:
+                    edit_supplier_id = None
+                    edit_supplier = selected["supplier"]
+                    st.text_input("Supplier", value=f"{edit_supplier} (inactive)", disabled=True)
                 edit_price = st.number_input("Unit price (₹)", min_value=0.01,
                                              value=max(0.01, float(selected["unit_price"])), step=0.25)
                 edit_stock = st.number_input("Initial stock", min_value=0,
@@ -118,7 +147,7 @@ def render_product_management(database_error: str | None = None) -> None:
             if save_edit:
                 try:
                     update_product(selected_id, edit_name, edit_category, edit_supplier,
-                                   edit_price, int(edit_stock), int(edit_reorder))
+                                   edit_price, int(edit_stock), int(edit_reorder), supplier_id=edit_supplier_id)
                 except (ValueError, DatabaseError) as error:
                     st.error(f"Could not update product: {error}")
                 else:

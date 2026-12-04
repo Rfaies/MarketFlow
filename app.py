@@ -11,6 +11,8 @@ from pages.product_management import render_product_management
 from pages.sales_management import render_sales_management
 from utils.data_generator import load_or_generate_data
 from sales.sales_manager import initialize_sales
+from suppliers.supplier_manager import initialize_suppliers
+from pages.supplier_management import render_supplier_management
 
 st.set_page_config(page_title="MarketFlow", page_icon="📦", layout="wide")
 st.markdown("""
@@ -25,6 +27,7 @@ st.markdown("""
 st.sidebar.title("MarketFlow")
 try:
     initialize_database()
+    initialize_suppliers()
     initialize_inventory()
     initialize_sales()
     database_error = None
@@ -33,7 +36,7 @@ except DatabaseError as error:
 
 section = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Product Management", "Inventory Management", "Sales Management", "Analytics", "Demand Forecasting"],
+    ["Dashboard", "Product Management", "Inventory Management", "Sales Management", "Supplier Management", "Analytics", "Demand Forecasting"],
 )
 
 if section == "Dashboard":
@@ -77,6 +80,8 @@ elif section == "Inventory Management":
     render_inventory_management(database_error)
 elif section == "Sales Management":
     render_sales_management(database_error)
+elif section == "Supplier Management":
+    render_supplier_management(database_error)
 else:
     st.title(section)
     st.info(f"{section} tools are planned for a later development phase. This page is a Phase 1 placeholder.")

@@ -88,6 +88,7 @@ def add_product(
     reorder_level: int,
     database_path: Path = DATABASE_PATH,
     product_id: str | None = None,
+    supplier_id: str | None = None,
 ) -> str:
     """Add a product and return its ID; IDs are generated when omitted."""
     values = validate_product(product_name, category, supplier, unit_price,
@@ -97,12 +98,25 @@ def add_product(
         raise ValueError("Product ID cannot be empty.")
     try:
         with get_connection(database_path) as connection:
-            connection.execute("""
-                INSERT INTO products (
+            columns = {row["name"] for row in connection.execute("PRAGMA table_info(products)")}
+            if "supplier_id" in columns:
+                if supplier_id is None:
+                    raise ValueError("Choose an active supplier.")
+                supplier_row = connection.execute(
+                    "SELECT supplier_name FROM suppliers WHERE supplier_id=? AND is_active=1", (supplier_id,)
+                ).fetchone()
+                if supplier_row is None:
+                    raise ValueError("Choose an active supplier.")
+                values = (*values[:2], supplier_row["supplier_name"], *values[3:])
+                connection.execute("""INSERT INTO products (
+                    product_id, product_name, category, supplier, unit_price,
+                    initial_stock, reorder_level, supplier_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", (new_id, *values, supplier_id))
+            else:
+                connection.execute("""INSERT INTO products (
                     product_id, product_name, category, supplier, unit_price,
                     initial_stock, reorder_level
-                ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, (new_id, *values))
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)""", (new_id, *values))
     except DatabaseError as error:
         if isinstance(error.__cause__, sqlite3.IntegrityError):
             raise DuplicateProductError(f"Product ID '{new_id}' is already in use.") from error
@@ -119,17 +133,34 @@ def update_product(
     initial_stock: int,
     reorder_level: int,
     database_path: Path = DATABASE_PATH,
+    supplier_id: str | None = None,
 ) -> None:
     """Update product details without changing its ID or active status."""
     values = validate_product(product_name, category, supplier, unit_price,
                               initial_stock, reorder_level)
     with get_connection(database_path) as connection:
-        result = connection.execute("""
+        columns = {row["name"] for row in connection.execute("PRAGMA table_info(products)")}
+        if "supplier_id" in columns:
+            current = connection.execute("SELECT supplier_id FROM products WHERE product_id=?", (product_id,)).fetchone()
+            chosen_id = supplier_id if supplier_id is not None else (current["supplier_id"] if current else None)
+            supplier_row = connection.execute("SELECT supplier_name, is_active FROM suppliers WHERE supplier_id=?", (chosen_id,)).fetchone() if chosen_id else None
+            if supplier_row is None:
+                raise ValueError("Choose an active supplier.")
+            if supplier_id is not None and not supplier_row["is_active"]:
+                raise ValueError("Choose an active supplier.")
+            values = (*values[:2], supplier_row["supplier_name"], *values[3:])
+            result = connection.execute("""
+                UPDATE products SET product_name=?, category=?, supplier=?, unit_price=?,
+                    initial_stock=?, reorder_level=?, supplier_id=?, updated_at=CURRENT_TIMESTAMP
+                WHERE product_id=?
+            """, (*values, chosen_id, product_id))
+        else:
+            result = connection.execute("""
             UPDATE products
             SET product_name = ?, category = ?, supplier = ?, unit_price = ?,
                 initial_stock = ?, reorder_level = ?, updated_at = CURRENT_TIMESTAMP
             WHERE product_id = ?
-        """, (*values, product_id))
+            """, (*values, product_id))
         if result.rowcount == 0:
             raise ValueError(f"Product '{product_id}' was not found.")
 
