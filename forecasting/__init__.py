@@ -1,1 +1,1 @@
-"""Forecasting modules for future phases."""
+"""Demand history loading, forecasting methods, and chronological evaluation."""

@@ -14,6 +14,7 @@ from sales.sales_manager import initialize_sales
 from suppliers.supplier_manager import initialize_suppliers
 from pages.supplier_management import render_supplier_management
 from pages.sales_analytics import render_sales_analytics
+from pages.demand_forecasting import render_demand_forecasting
 
 st.set_page_config(page_title="MarketFlow", page_icon="📦", layout="wide")
 st.markdown("""
@@ -85,6 +86,8 @@ elif section == "Supplier Management":
     render_supplier_management(database_error)
 elif section == "Analytics":
     render_sales_analytics(database_error)
+elif section == "Demand Forecasting":
+    render_demand_forecasting(database_error)
 else:
     st.title(section)
     st.info(f"{section} tools are planned for a later development phase. This page is a Phase 1 placeholder.")

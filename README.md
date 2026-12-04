@@ -195,7 +195,7 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 4A — Sales Analytics.**
+**Current phase: Phase 5A — Demand Forecasting.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
@@ -203,12 +203,23 @@ python -m pytest
 4. Phase 3A: Sales Management (completed)
 5. Phase 3B: supplier management (completed; purchasing remains future work)
 6. Phase 4A: sales analytics (completed)
-7. Phase 5: demand forecasting and restocking recommendations
-8. Phase 6: testing, documentation, and deployment improvements
+7. Phase 5A: demand forecasting (completed)
+8. Phase 5B: restocking recommendations
+9. Phase 6: testing, documentation, and deployment improvements
 
 SQLite stores the product catalog, current inventory, inventory movements,
-sales, supplier records, and product-supplier links. Purchasing, analytics, and
-forecasting remain future work.
+sales, supplier records, and product-supplier links.
+
+The Demand Forecasting page keeps Historical Synthetic Data
+(`data/generated/sales.csv`) separate from Recorded Store Sales in SQLite. It
+aggregates quantity into daily product demand and fills gaps between the first
+and last sale dates with zeroes. Moving Average and Weighted Moving Average use
+a configurable lookback window; the weighted method uses linearly increasing
+weights normalized to sum to one. Simple Exponential Smoothing exposes alpha,
+and each method carries its final level across the selected 7, 14, or 30 day
+horizon. A rolling chronological backtest reports MAE and RMSE in units per day
+when enough earlier history is available. Forecasts are informational and do
+not change inventory.
 
 ## Learning notes: SQLite and product records
 
