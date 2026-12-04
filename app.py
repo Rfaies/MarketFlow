@@ -15,6 +15,7 @@ from suppliers.supplier_manager import initialize_suppliers
 from pages.supplier_management import render_supplier_management
 from pages.sales_analytics import render_sales_analytics
 from pages.demand_forecasting import render_demand_forecasting
+from pages.restocking_recommendations import render_restocking_recommendations
 
 st.set_page_config(page_title="MarketFlow", page_icon="📦", layout="wide")
 st.markdown("""
@@ -38,7 +39,7 @@ except DatabaseError as error:
 
 section = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Product Management", "Inventory Management", "Sales Management", "Supplier Management", "Analytics", "Demand Forecasting"],
+    ["Dashboard", "Product Management", "Inventory Management", "Sales Management", "Supplier Management", "Analytics", "Demand Forecasting", "Restocking Recommendations"],
 )
 
 if section == "Dashboard":
@@ -88,6 +89,8 @@ elif section == "Analytics":
     render_sales_analytics(database_error)
 elif section == "Demand Forecasting":
     render_demand_forecasting(database_error)
+elif section == "Restocking Recommendations":
+    render_restocking_recommendations(database_error)
 else:
     st.title(section)
     st.info(f"{section} tools are planned for a later development phase. This page is a Phase 1 placeholder.")

@@ -195,7 +195,7 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 5A — Demand Forecasting.**
+**Current phase: Phase 5B — Restocking Recommendations.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
@@ -204,7 +204,7 @@ python -m pytest
 5. Phase 3B: supplier management (completed; purchasing remains future work)
 6. Phase 4A: sales analytics (completed)
 7. Phase 5A: demand forecasting (completed)
-8. Phase 5B: restocking recommendations
+8. Phase 5B: restocking recommendations (read-only suggestions)
 9. Phase 6: testing, documentation, and deployment improvements
 
 SQLite stores the product catalog, current inventory, inventory movements,
@@ -220,6 +220,16 @@ and each method carries its final level across the selected 7, 14, or 30 day
 horizon. A rolling chronological backtest reports MAE and RMSE in units per day
 when enough earlier history is available. Forecasts are informational and do
 not change inventory.
+
+Restocking Recommendations combines the active catalog and current inventory
+with the selected Phase 5A demand source and forecasting method. For the
+selected horizon, target stock is saved reorder level plus forecast demand;
+the suggested quantity is the non-negative gap between target stock and
+current stock. This treats the saved reorder level as a buffer in addition to
+forecast demand. If a product has no usable history, its saved reorder level is
+used alone as the target and forecast status is shown as unavailable. Forecasts
+and stock are unit counts; no currency values enter this calculation. The page
+never updates inventory, creates purchase orders, or records stock-in transactions.
 
 ## Learning notes: SQLite and product records
 
