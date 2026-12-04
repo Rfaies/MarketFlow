@@ -8,7 +8,9 @@ from database.db import DatabaseError, initialize_database
 from inventory.inventory_manager import initialize_inventory
 from pages.inventory_management import render_inventory_management
 from pages.product_management import render_product_management
+from pages.sales_management import render_sales_management
 from utils.data_generator import load_or_generate_data
+from sales.sales_manager import initialize_sales
 
 st.set_page_config(page_title="MarketFlow", page_icon="📦", layout="wide")
 st.markdown("""
@@ -24,13 +26,14 @@ st.sidebar.title("MarketFlow")
 try:
     initialize_database()
     initialize_inventory()
+    initialize_sales()
     database_error = None
 except DatabaseError as error:
     database_error = str(error)
 
 section = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Product Management", "Inventory Management", "Sales", "Analytics", "Demand Forecasting"],
+    ["Dashboard", "Product Management", "Inventory Management", "Sales Management", "Analytics", "Demand Forecasting"],
 )
 
 if section == "Dashboard":
@@ -50,7 +53,7 @@ if section == "Dashboard":
     metric_columns = st.columns(4)
     metric_columns[0].metric("Products", f"{len(products):,}")
     metric_columns[1].metric("Recorded sales", f"{len(sales):,}")
-    metric_columns[2].metric("Sales revenue", f"${revenue:,.2f}")
+    metric_columns[2].metric("Sales revenue", f"₹{revenue:,.2f}")
     metric_columns[3].metric("Low-stock products", f"{low_stock_count:,}")
 
     if sales.empty:
@@ -60,7 +63,7 @@ if section == "Dashboard":
         daily_sales = sales.groupby("sale_date", as_index=False)["total_amount"].sum()
         st.subheader("Sales overview")
         st.plotly_chart(px.line(daily_sales, x="sale_date", y="total_amount",
-                                labels={"sale_date": "Date", "total_amount": "Revenue ($)"}),
+                                labels={"sale_date": "Date", "total_amount": "Revenue (₹)"}),
                         use_container_width=True)
         st.subheader("Top-selling products")
         top_products = (sales.groupby("product_name", as_index=False)["quantity_sold"]
@@ -72,6 +75,8 @@ elif section == "Product Management":
     render_product_management(database_error)
 elif section == "Inventory Management":
     render_inventory_management(database_error)
+elif section == "Sales Management":
+    render_sales_management(database_error)
 else:
     st.title(section)
     st.info(f"{section} tools are planned for a later development phase. This page is a Phase 1 placeholder.")

@@ -9,7 +9,7 @@ Streamlit dashboard powered by synthetic stationery-store data.
 - Practice Python, modular programming, Git, and data analysis.
 - Generate reusable product and sales data for a fictional retail store.
 - Build a first dashboard with useful store metrics and charts.
-- Add inventory management, sales workflows, analytics, and forecasting in later phases.
+- Practice product, inventory, and sales workflows before adding analytics and forecasting.
 
 ## Technology stack
 
@@ -33,7 +33,9 @@ MarketFlow/
 ├── modules/               # Future application modules
 ├── pages/inventory_management.py
 ├── pages/product_management.py
+├── pages/sales_management.py
 ├── products/product_manager.py
+├── sales/sales_manager.py
 ├── tests/                 # Pytest checks
 ├── utils/data_generator.py
 ├── app.py
@@ -100,6 +102,28 @@ out of stock means current stock is zero; healthy stock means current stock is
 above the reorder level. Low and out-of-stock lists include active products only.
 History can be filtered by product, movement type, and date range.
 
+## Sales Management (Phase 3A)
+
+Sales Management lets the manager add multiple active products to a temporary
+cart, adjust quantities, review the total, and confirm the sale. The cart keeps
+only product IDs and quantities in Streamlit session state; it does not change
+the database. When confirmed, the sales module reloads current product prices,
+active status, and inventory from SQLite and checks stock again.
+
+The `sales` table stores each sale total as integer paise. The `sale_items` table
+stores one row per product with its quantity, sale-time unit price in paise, and
+subtotal in paise. This avoids relying on floating-point arithmetic for money
+and preserves historical prices if a product's current price changes later.
+
+Saving a sale is one SQLite transaction: it creates the sale and its item rows,
+reduces inventory, and adds matching `STOCK_OUT` inventory transactions. If any
+step fails, SQLite rolls back all of them. Sales History supports search by sale
+or product and date filtering, and displays saved sale details.
+
+The original synthetic `sales.csv` continues to power the Phase 1 dashboard and
+is not imported or modified by Sales Management. Sales History lists the actual
+sales recorded through this page, so it starts empty in a new database.
+
 ## Run tests
 
 ```powershell
@@ -108,19 +132,20 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 2B — SQLite inventory tracking.**
+**Current phase: Phase 3A — Sales Management.**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
 3. Phase 2B: inventory management (completed)
-4. Phase 3: sales, suppliers, and purchasing
-5. Phase 4: sales analytics and top-selling products
-6. Phase 5: demand forecasting and restocking recommendations
-7. Phase 6: testing, documentation, and deployment improvements
+4. Phase 3A: Sales Management (completed)
+5. Phase 3B: suppliers and purchasing
+6. Phase 4: sales analytics and top-selling products
+7. Phase 5: demand forecasting and restocking recommendations
+8. Phase 6: testing, documentation, and deployment improvements
 
-SQLite stores the product catalog and current inventory. Sales recording,
-supplier management, and the later analytics and forecasting workflows are not
-included in Phase 2B.
+SQLite stores the product catalog, current inventory, inventory movements, and
+sales. Supplier management, purchasing, analytics, and forecasting remain future
+work.
 
 ## Learning notes: SQLite and product records
 
@@ -135,3 +160,7 @@ Inventory movements show a useful database pattern: update the stock row and
 insert the matching history row inside one transaction. SQLite commits both at
 once or rolls both back if an error occurs. Foreign keys connect inventory rows
 and transactions to products, and the connection enables foreign-key checks.
+
+Sales extend the same idea across several tables. A sale header groups its line
+items, while a single transaction keeps those records in sync with inventory.
+Integer paise values make money totals exact: 100 paise equal one rupee.

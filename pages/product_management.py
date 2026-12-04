@@ -64,7 +64,7 @@ def render_product_management(database_error: str | None = None) -> None:
         })[["Product ID", "Name", "Category", "Supplier", "Unit price",
             "Initial stock", "Reorder level", "Active"]].copy()
         display["Active"] = display["Active"].map({1: "Active", 0: "Inactive"})
-        display["Unit price"] = display["Unit price"].map(lambda value: f"${value:,.2f}")
+        display["Unit price"] = display["Unit price"].map(lambda value: f"₹{value:,.2f}")
         st.dataframe(display, hide_index=True, use_container_width=True)
 
     st.divider()
@@ -75,7 +75,7 @@ def render_product_management(database_error: str | None = None) -> None:
             name = st.text_input("Product name")
             category_name = st.text_input("Category")
             supplier = st.text_input("Supplier")
-            price = st.number_input("Unit price", min_value=0.01, value=1.00, step=0.25)
+            price = st.number_input("Unit price (₹)", min_value=0.01, value=1.00, step=0.25)
             stock = st.number_input("Initial stock", min_value=0, value=0, step=1)
             reorder = st.number_input("Reorder level", min_value=0, value=5, step=1)
             submitted = st.form_submit_button("Add product", type="primary")
@@ -108,7 +108,7 @@ def render_product_management(database_error: str | None = None) -> None:
                 edit_name = st.text_input("Product name", value=selected["product_name"])
                 edit_category = st.text_input("Category", value=selected["category"])
                 edit_supplier = st.text_input("Supplier", value=selected["supplier"])
-                edit_price = st.number_input("Unit price", min_value=0.01,
+                edit_price = st.number_input("Unit price (₹)", min_value=0.01,
                                              value=max(0.01, float(selected["unit_price"])), step=0.25)
                 edit_stock = st.number_input("Initial stock", min_value=0,
                                              value=int(selected["initial_stock"]), step=1)
