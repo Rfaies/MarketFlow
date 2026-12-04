@@ -5,6 +5,8 @@ import plotly.express as px
 import streamlit as st
 
 from database.db import DatabaseError, initialize_database
+from inventory.inventory_manager import initialize_inventory
+from pages.inventory_management import render_inventory_management
 from pages.product_management import render_product_management
 from utils.data_generator import load_or_generate_data
 
@@ -21,13 +23,14 @@ st.markdown("""
 st.sidebar.title("MarketFlow")
 try:
     initialize_database()
+    initialize_inventory()
     database_error = None
 except DatabaseError as error:
     database_error = str(error)
 
 section = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Product Management", "Inventory", "Sales", "Analytics", "Demand Forecasting"],
+    ["Dashboard", "Product Management", "Inventory Management", "Sales", "Analytics", "Demand Forecasting"],
 )
 
 if section == "Dashboard":
@@ -67,6 +70,8 @@ if section == "Dashboard":
                                color_discrete_sequence=["#397451"]), use_container_width=True)
 elif section == "Product Management":
     render_product_management(database_error)
+elif section == "Inventory Management":
+    render_inventory_management(database_error)
 else:
     st.title(section)
     st.info(f"{section} tools are planned for a later development phase. This page is a Phase 1 placeholder.")
