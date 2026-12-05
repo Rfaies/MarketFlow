@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 from analytics.sales_analytics import DATA_SOURCES
@@ -10,11 +11,17 @@ from database.db import DatabaseError
 from forecasting.demand_forecaster import METHODS, ForecastDataError, forecast_demand, load_daily_demand
 from inventory.inventory_manager import get_inventory
 from restocking.restocking_manager import calculate_restock_recommendations
+from ui.design_system import CHART_BLUE, CHART_TEAL, page_header, style_figure
 
 
 def render_restocking_recommendations(database_error: str | None = None) -> None:
-    st.title("Restocking Recommendations")
-    st.caption("Review suggested reorder quantities using current stock and forecast demand. Recommendations do not change inventory.")
+    """Render read-only recommendations for active products."""
+    page_header(
+        "Restocking Recommendations",
+        "Review forecast-based reorder suggestions alongside current stock and saved reorder levels.",
+        "Insights / Restocking",
+    )
+    st.caption("Recommendations are informational and never change inventory or create purchase orders.")
     if database_error:
         st.error(f"Database is unavailable: {database_error}")
         return
@@ -82,7 +89,24 @@ def render_restocking_recommendations(database_error: str | None = None) -> None
     display = recommendations.sort_values(
         ["suggested_quantity", "current_stock", "product_name"], ascending=[False, True, True]
     )
-    st.dataframe(display, use_container_width=True, hide_index=True,
+    chart_rows = display.loc[display["suggested_quantity"] > 0].head(12).sort_values("suggested_quantity")
+    if not chart_rows.empty:
+        st.markdown("#### Current stock and target")
+        chart_data = chart_rows.melt(
+            id_vars=["product_name"], value_vars=["current_stock", "target_stock"],
+            var_name="Stock measure", value_name="Units",
+        )
+        chart_data["Stock measure"] = chart_data["Stock measure"].map(
+            {"current_stock": "Current stock", "target_stock": "Target stock"}
+        )
+        figure = px.bar(chart_data, x="Units", y="product_name", color="Stock measure", barmode="group",
+                        orientation="h", color_discrete_map={"Current stock": CHART_BLUE, "Target stock": CHART_TEAL},
+                        labels={"product_name": "Product", "Units": "Units"})
+        figure.update_layout(legend_title_text="", yaxis={"categoryorder": "total ascending"})
+        figure.update_traces(hovertemplate="%{y}<br>%{fullData.name}: %{x:,} units<extra></extra>")
+        st.plotly_chart(style_figure(figure, max(300, 38 * len(chart_rows))), width="stretch")
+        st.caption("Products shown are those with a positive suggested reorder quantity.")
+    st.dataframe(display, width="stretch", hide_index=True,
                  column_config={
                      "forecast_demand": st.column_config.NumberColumn("Forecast demand", format="%.1f units"),
                      "forecast_status": st.column_config.TextColumn("Forecast status"),

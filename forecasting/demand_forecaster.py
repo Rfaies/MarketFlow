@@ -1,7 +1,6 @@
 """Read-only demand preparation and simple, explainable forecasting methods."""
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -126,6 +125,7 @@ def _values(series: pd.Series | list[float] | tuple[float, ...]) -> np.ndarray:
 
 
 def moving_average(history: pd.Series | list[float], horizon: int, window: int = 7) -> np.ndarray:
+    """Repeat the mean of the most recent ``window`` daily observations."""
     values = _values(history)
     _validate_horizon(horizon)
     if window < 1 or len(values) < window:
@@ -160,6 +160,7 @@ def weighted_moving_average(
 def simple_exponential_smoothing(
     history: pd.Series | list[float], horizon: int, alpha: float = 0.3
 ) -> np.ndarray:
+    """Forecast each future day from the final exponentially smoothed level."""
     values = _values(history)
     _validate_horizon(horizon)
     if not 0 < alpha < 1:

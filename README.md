@@ -1,50 +1,52 @@
 # MarketFlow
 
-MarketFlow is a beginner-friendly Python project for exploring store management,
-sales analysis, inventory, and demand forecasting. Phase 1 sets up a small
-Streamlit dashboard powered by synthetic stationery-store data.
+MarketFlow is a Python store management application built with Streamlit and
+SQLite. It manages products, suppliers, stock movements, and recorded sales,
+then analyzes sales, forecasts product demand, and presents read-only restocking
+recommendations. Synthetic stationery-store data is available for demonstration.
 
 ## Objectives
 
-- Practice Python, modular programming, Git, and data analysis.
-- Generate reusable product and sales data for a fictional retail store.
-- Build a first dashboard with useful store metrics and charts.
-- Practice product, inventory, and sales workflows before adding analytics and forecasting.
+- Maintain a product catalog and supplier relationships.
+- Track current inventory and a history of stock movements.
+- Record sales with saved prices and automatic stock deduction.
+- Analyze sales performance and forecast demand by product.
+- Review suggested reorder quantities without changing stock automatically.
 
 ## Technology stack
 
 - Python: application and data generation
 - Streamlit: dashboard interface
-- Pandas and NumPy: tabular data and numerical generation
+- SQLite: persistent catalog, supplier, inventory, and sales records
+- Pandas and NumPy: tabular data and numerical calculations
 - Plotly: interactive charts
 - Pytest: automated checks
-- SQLite: persistent product catalog
 
 ## Project structure
 
 ```text
 MarketFlow/
-├── analytics/             # Sales analytics queries
-├── config/settings.py     # Shared paths and settings
-├── database/db.py         # SQLite setup and CSV import
-├── data/generated/        # Synthetic CSV files
-├── forecasting/           # Future forecasting features
-├── inventory/inventory_manager.py
-├── modules/               # Future application modules
-├── pages/inventory_management.py
-├── pages/product_management.py
-├── pages/sales_management.py
-├── pages/sales_analytics.py
-├── products/product_manager.py
-├── sales/sales_manager.py
-├── suppliers/supplier_manager.py
-├── pages/supplier_management.py
-├── tests/                 # Pytest checks
-├── utils/data_generator.py
-├── app.py
-├── requirements.txt
-└── README.md
+|-- analytics/sales_analytics.py       # Shared sales analytics calculations
+|-- config/settings.py                 # Central project paths and settings
+|-- database/db.py                     # SQLite connections, schema, and import
+|-- data/generated/                    # Historical synthetic product and sales CSVs
+|-- forecasting/demand_forecaster.py   # Demand history, forecasts, and backtests
+|-- inventory/inventory_manager.py     # Current stock and movement history
+|-- pages/                             # Streamlit pages (dashboard is in app.py)
+|-- products/product_manager.py        # Catalog operations
+|-- restocking/restocking_manager.py   # Read-only reorder calculations
+|-- sales/sales_manager.py             # Transactional sales operations
+|-- suppliers/supplier_manager.py      # Supplier and product relationships
+|-- tests/                             # Pytest coverage for application modules
+|-- utils/data_generator.py            # Reproducible synthetic data generation
+|-- app.py                             # Application startup and navigation
+|-- requirements.txt                   # Application and test dependencies
+`-- README.md
 ```
+
+The eight navigation pages are Dashboard, Product Management, Inventory
+Management, Sales Management, Supplier Management, Analytics, Demand
+Forecasting, and Restocking Recommendations.
 
 ## Setup (Windows PowerShell)
 
@@ -80,9 +82,10 @@ startup and imports `products.csv` once. A small metadata marker prevents a late
 restart from importing those original rows again or undoing catalog edits.
 
 Product Management supports catalog search and category filtering, adding and
-editing products, and active/inactive status. Deletion requires confirmation and
-is blocked when the product appears in the existing sales CSV; deactivate it to
-keep the sales reference safe. The original CSV files remain unchanged.
+editing products, and active/inactive status. Deletion requires confirmation
+and is blocked when a product appears in the synthetic sales CSV. SQLite also
+protects products referenced by recorded sales or inventory history. Deactivate
+products to preserve those history links. The original CSV files remain unchanged.
 
 ## Inventory Management (Phase 2B)
 
@@ -195,7 +198,7 @@ python -m pytest
 
 ## Current phase and roadmap
 
-**Current phase: Phase 5B — Restocking Recommendations.**
+**Current phase: Phase 6B ? Code Cleanup and Documentation (completed).**
 
 1. Phase 1: setup, structure, synthetic data, and dashboard
 2. Phase 2A: SQLite database and product management (completed)
@@ -205,7 +208,8 @@ python -m pytest
 6. Phase 4A: sales analytics (completed)
 7. Phase 5A: demand forecasting (completed)
 8. Phase 5B: restocking recommendations (read-only suggestions)
-9. Phase 6: testing, documentation, and deployment improvements
+9. Phase 6A: full application testing and bug fixing (completed)
+10. Phase 6B: code cleanup and documentation (completed)
 
 SQLite stores the product catalog, current inventory, inventory movements,
 sales, supplier records, and product-supplier links.

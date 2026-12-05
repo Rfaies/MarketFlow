@@ -15,14 +15,18 @@ from sales.sales_manager import (
     get_sales,
     price_to_paise,
 )
+from ui.design_system import page_header
 
 CART_KEY = "marketflow_sales_cart"
 
 
 def render_sales_management(database_error: str | None = None) -> None:
     """Render a session-state cart and searchable persistent sales history."""
-    st.title("Sales Management")
-    st.write("Build a sale from active products and confirm it to record the sale and update stock.")
+    page_header(
+        "Sales Management",
+        "Build a sale from available products, review the total, then confirm to save and update stock.",
+        "Operations / Sales",
+    )
     if database_error:
         st.error(f"The sales database could not be initialized: {database_error}")
         return
@@ -47,7 +51,7 @@ def _render_new_sale() -> None:
         st.error(f"Could not load products for sale: {error}")
         return
     in_stock_products = active_products.loc[active_products["current_stock"] > 0]
-    st.subheader("Create a sale")
+    st.subheader("1. Add products")
     if in_stock_products.empty:
         st.info("No active products currently have stock available for sale.")
     else:
@@ -77,7 +81,7 @@ def _render_new_sale() -> None:
                 st.rerun()
 
     cart = st.session_state[CART_KEY]
-    st.subheader("Current sale")
+    st.subheader("2. Review and confirm")
     if not cart:
         st.info("The sale is empty. Add a product above to begin.")
         return
@@ -115,23 +119,25 @@ def _render_new_sale() -> None:
                     f"{name}: cart quantity {quantity_in_cart} exceeds the current stock of {available}."
                 )
 
-        row = st.columns([2, 1, 1, 1, 1, 2])
-        row[0].write(f"**{name}**\n{product_id}")
-        row[1].write(f"Unit\n{price_label}")
-        row[2].write(f"Qty\n{quantity_in_cart}")
-        row[3].write(f"Stock\n{stock_label}")
-        row[4].write(f"Subtotal\n{subtotal_label}")
-        actions = row[5].columns(3)
-        if actions[0].button("−", key=f"decrease_{product_id}", disabled=quantity_in_cart <= 1):
-            cart[product_id] -= 1
-            st.rerun()
-        if actions[1].button("+", key=f"increase_{product_id}", disabled=(
-                product is None or quantity_in_cart >= int(product["current_stock"]))):
-            cart[product_id] += 1
-            st.rerun()
-        if actions[2].button("Remove", key=f"remove_{product_id}"):
-            del cart[product_id]
-            st.rerun()
+        with st.container(border=True):
+            row = st.columns([2.4, 1, 1.6])
+            row[0].markdown(f"**{name}**")
+            row[0].caption(f"{product_id} · Unit price {price_label}")
+            row[1].markdown(f"**Quantity**\n\n{quantity_in_cart}")
+            row[1].caption(f"{stock_label} in stock")
+            row[2].markdown("**Subtotal**")
+            row[2].markdown(f"### {subtotal_label}")
+            actions = row[2].columns(3)
+            if actions[0].button("−", key=f"decrease_{product_id}", disabled=quantity_in_cart <= 1):
+                cart[product_id] -= 1
+                st.rerun()
+            if actions[1].button("+", key=f"increase_{product_id}", disabled=(
+                    product is None or quantity_in_cart >= int(product["current_stock"]))):
+                cart[product_id] += 1
+                st.rerun()
+            if actions[2].button("Remove", key=f"remove_{product_id}"):
+                del cart[product_id]
+                st.rerun()
 
     summary = st.columns(3)
     summary[0].metric("Different products", number_of_products)
@@ -188,7 +194,7 @@ def _render_sales_history() -> None:
     }).copy()
     display["Total"] = display.pop("Total (paise)").map(format_rupees)
     st.dataframe(display[["Sale ID", "Sale date", "Products", "Units", "Total"]],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 
     sale_ids = [int(value) for value in sales["sale_id"].tolist()]
     selected_sale_id = st.selectbox(
@@ -216,7 +222,7 @@ def _render_sales_history() -> None:
     item_display["Unit price"] = item_display.pop("Unit price").map(format_rupees)
     item_display["Subtotal"] = item_display.pop("Subtotal").map(format_rupees)
     st.dataframe(item_display[["Product ID", "Product", "Quantity", "Unit price", "Subtotal"]],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 
 
 def _product_label(products: pd.DataFrame, product_id: str) -> str:

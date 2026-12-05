@@ -5,18 +5,23 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from analytics.sales_analytics import DATA_SOURCES, HISTORICAL_SYNTHETIC, RECORDED_STORE
+from analytics.sales_analytics import DATA_SOURCES
 from config.settings import DATABASE_PATH, PRODUCTS_CSV, SALES_CSV
 from database.db import DatabaseError
 from forecasting.demand_forecaster import (
     METHODS, ForecastDataError, backtest_demand, forecast_demand, get_demand_products,
     load_daily_demand,
 )
+from ui.design_system import CHART_BLUE, CHART_GREEN, page_header, style_figure
 
 
 def render_demand_forecasting(database_error: str | None = None) -> None:
-    st.title("Demand Forecasting")
-    st.caption("Daily unit demand forecasts based on the selected sales history.")
+    """Render source, product, method, and horizon controls with forecasts."""
+    page_header(
+        "Demand Forecasting",
+        "Explore historical daily demand and compare it with projected unit sales.",
+        "Insights / Forecasting",
+    )
     if database_error:
         st.error(f"Database is unavailable: {database_error}")
         return
@@ -54,24 +59,59 @@ def render_demand_forecasting(database_error: str | None = None) -> None:
     selected = panel.loc[panel["product_id"] == chosen_product["product_id"]].sort_values("sale_date")
     history = selected.set_index("sale_date")["demand"].astype(float)
     st.subheader("Historical demand")
-    st.write(f"{len(history):,} calendar days, from {history.index.min():%d %b %Y} to {history.index.max():%d %b %Y}.")
+    st.caption(
+        f"{len(history):,} calendar days, from {history.index.min():%d %b %Y} "
+        f"to {history.index.max():%d %b %Y}. Demand is measured in units per day."
+    )
     try:
         prediction = forecast_demand(history, int(horizon), method, int(window), float(alpha))
     except ValueError as error:
         st.warning(f"This forecast is unavailable: {error}")
-        st.line_chart(history.rename("Units sold"))
+        history_frame = history.rename("Units sold").rename_axis("Date").reset_index()
+        figure = px.line(history_frame, x="Date", y="Units sold", title="Historical daily demand")
+        figure.update_traces(line={"color": CHART_BLUE, "width": 2.5, "shape": "spline"})
+        st.plotly_chart(style_figure(figure), width="stretch")
         return
 
     forecast_total = float(prediction.sum())
-    st.metric("Forecast units over horizon", f"{forecast_total:,.1f}")
+    forecast_summary = st.columns(3)
+    forecast_summary[0].metric("Forecast units", f"{forecast_total:,.1f}")
+    forecast_summary[1].metric("Average per day", f"{prediction.mean():,.2f} units")
+    forecast_summary[2].metric("Forecast horizon", f"{len(prediction):,} days")
     history_frame = pd.DataFrame({"Date": history.index, "Units": history.values, "Series": "Historical demand"})
     future_frame = pd.DataFrame({"Date": prediction.index, "Units": prediction.values, "Series": "Forecast"})
     chart_data = pd.concat([history_frame, future_frame], ignore_index=True)
     fig = px.line(chart_data, x="Date", y="Units", color="Series", markers=True,
                   title=f"{chosen_product['product_name']} — daily unit demand",
-                  color_discrete_map={"Historical demand": "#397451", "Forecast": "#e69f00"})
-    fig.update_layout(xaxis_title="Date", yaxis_title="Units", legend_title="")
-    st.plotly_chart(fig, use_container_width=True)
+                  color_discrete_map={"Historical demand": CHART_BLUE, "Forecast": CHART_GREEN})
+    # Forecast is visually distinct while retaining the actual forecast values.
+    for trace in fig.data:
+        if trace.name == "Forecast":
+            trace.update(
+                line={"color": CHART_GREEN, "dash": "dash", "width": 3, "shape": "spline", "smoothing": 0.8},
+                marker={"color": CHART_GREEN, "line": {"color": "#FFFFFF", "width": 1}, "size": 6},
+            )
+        else:
+            trace.update(
+                line={"color": CHART_BLUE, "width": 2.5, "shape": "spline", "smoothing": 0.8},
+                marker={"color": CHART_BLUE, "line": {"color": "#FFFFFF", "width": 1}, "size": 5},
+                fill="tozeroy",
+                fillcolor="rgba(57, 120, 232, 0.08)",
+            )
+    fig.update_layout(xaxis_title="Date", yaxis_title="Units per day", legend_title="",
+                      hovermode="x unified")
+    fig.update_xaxes(tickformat="%d %b %Y")
+    fig.update_yaxes(rangemode="tozero", tickformat=",.1f")
+    fig.add_vline(x=prediction.index[0], line_width=1, line_dash="dot", line_color="#9AA3AF")
+    fig.add_annotation(x=prediction.index[0], y=1, yref="paper", text="Forecast starts",
+                       showarrow=False, xanchor="left", yanchor="bottom", font={"size": 10, "color": "#78808D"})
+    st.plotly_chart(style_figure(fig), width="stretch")
+    st.caption("Forecast values are model estimates based on the selected history; actual demand can differ.")
+    with st.expander("Daily forecast values"):
+        daily_forecast = prediction.rename("Forecast units").rename_axis("Date").reset_index()
+        daily_forecast["Date"] = pd.to_datetime(daily_forecast["Date"]).dt.strftime("%d %b %Y")
+        st.dataframe(daily_forecast, hide_index=True, width="stretch",
+                     column_config={"Forecast units": st.column_config.NumberColumn(format="%.2f units")})
     st.caption(_method_explanation(method, int(window), float(alpha)))
 
     st.subheader("Chronological backtest")

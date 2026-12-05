@@ -6,7 +6,6 @@ import streamlit as st
 from config.settings import PRODUCTS_CSV, SALES_CSV
 from database.db import DatabaseError
 from products.product_manager import (
-    DuplicateProductError,
     ProductInUseError,
     add_product,
     delete_product,
@@ -16,13 +15,17 @@ from products.product_manager import (
     update_product,
 )
 from suppliers.supplier_manager import list_suppliers
+from ui.design_system import page_header
 
 
 def render_product_management(database_error: str | None = None) -> None:
     """Render the overview, catalog filters, and product CRUD forms."""
-    st.title("Product Management")
-    st.write("Manage the store catalog. Product changes are saved in SQLite.")
-    st.caption("Products are imported from the synthetic CSV once when the database is initialized.")
+    page_header(
+        "Product Management",
+        "Maintain the catalog, supplier links, pricing, and product status.",
+        "Operations / Catalog",
+    )
+    st.caption("Catalog changes are saved in SQLite. The synthetic CSV is imported once during database initialization.")
 
     if database_error:
         st.error(f"The product database could not be initialized: {database_error}")
@@ -67,7 +70,7 @@ def render_product_management(database_error: str | None = None) -> None:
             "Initial stock", "Reorder level", "Active"]].copy()
         display["Active"] = display["Active"].map({1: "Active", 0: "Inactive"})
         display["Unit price"] = display["Unit price"].map(lambda value: f"₹{value:,.2f}")
-        st.dataframe(display, hide_index=True, use_container_width=True)
+        st.dataframe(display, hide_index=True, width="stretch")
 
     st.divider()
     add_tab, edit_tab, delete_tab = st.tabs(["Add product", "Edit product", "Delete product"])

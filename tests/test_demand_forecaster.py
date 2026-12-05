@@ -1,7 +1,6 @@
 """Tests for source-separated daily demand forecasting."""
 import csv
 
-import numpy as np
 import pandas as pd
 import pytest
 

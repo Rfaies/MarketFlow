@@ -73,6 +73,7 @@ def _clean_fields(supplier_name: str, contact_person: str, phone: str, email: st
 
 
 def list_suppliers(database_path: Path = DATABASE_PATH, search: str = "", status: str = "All") -> pd.DataFrame:
+    """Return supplier records with linked-product counts and optional filters."""
     query = """SELECT s.*, COUNT(p.product_id) AS product_count FROM suppliers s
         LEFT JOIN products p ON p.supplier_id = s.supplier_id WHERE 1=1"""
     args: list[object] = []
@@ -89,6 +90,7 @@ def list_suppliers(database_path: Path = DATABASE_PATH, search: str = "", status
 
 
 def get_supplier(supplier_id: str, database_path: Path = DATABASE_PATH) -> dict[str, object] | None:
+    """Return one supplier's saved fields, or ``None`` if it does not exist."""
     with get_connection(database_path) as connection:
         row = connection.execute("SELECT * FROM suppliers WHERE supplier_id=?", (supplier_id,)).fetchone()
     return dict(row) if row else None
@@ -96,6 +98,7 @@ def get_supplier(supplier_id: str, database_path: Path = DATABASE_PATH) -> dict[
 
 def add_supplier(supplier_name: str, contact_person: str = "", phone: str = "", email: str = "",
                  address: str = "", notes: str = "", database_path: Path = DATABASE_PATH) -> str:
+    """Validate and save a supplier, returning its generated ID."""
     values = _clean_fields(supplier_name, contact_person, phone, email, address, notes)
     supplier_id = f"SUP-{uuid.uuid4().hex[:12].upper()}"
     try:
@@ -113,6 +116,7 @@ def add_supplier(supplier_name: str, contact_person: str = "", phone: str = "", 
 def update_supplier(supplier_id: str, supplier_name: str, contact_person: str = "", phone: str = "",
                     email: str = "", address: str = "", notes: str = "",
                     database_path: Path = DATABASE_PATH) -> None:
+    """Update a supplier's contact details and linked product name labels."""
     values = _clean_fields(supplier_name, contact_person, phone, email, address, notes)
     try:
         with get_connection(database_path) as connection:
@@ -128,6 +132,7 @@ def update_supplier(supplier_id: str, supplier_name: str, contact_person: str = 
 
 
 def set_supplier_active(supplier_id: str, is_active: bool, database_path: Path = DATABASE_PATH) -> None:
+    """Change a supplier's active state without removing product links."""
     with get_connection(database_path) as connection:
         result = connection.execute("UPDATE suppliers SET is_active=?, updated_at=CURRENT_TIMESTAMP WHERE supplier_id=?", (int(is_active), supplier_id))
         if not result.rowcount:
@@ -135,6 +140,7 @@ def set_supplier_active(supplier_id: str, is_active: bool, database_path: Path =
 
 
 def delete_supplier(supplier_id: str, database_path: Path = DATABASE_PATH) -> None:
+    """Delete an unlinked supplier; linked suppliers must be deactivated."""
     with get_connection(database_path) as connection:
         if connection.execute("SELECT 1 FROM products WHERE supplier_id=?", (supplier_id,)).fetchone():
             raise SupplierInUseError("This supplier is associated with products. Deactivate it to keep those links.")
@@ -158,6 +164,7 @@ def assign_supplier(product_id: str, supplier_id: str | None, database_path: Pat
 
 
 def get_products_by_supplier(supplier_id: str, database_path: Path = DATABASE_PATH) -> pd.DataFrame:
+    """Return products linked to a supplier, including current stock details."""
     with get_connection(database_path) as connection:
         rows = connection.execute("""SELECT p.product_id, p.product_name, p.category, p.unit_price,
                 i.current_stock, p.reorder_level, p.is_active FROM products p

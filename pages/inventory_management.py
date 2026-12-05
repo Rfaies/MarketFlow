@@ -3,12 +3,12 @@
 from datetime import date, timedelta
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 from database.db import DatabaseError
 from inventory.inventory_manager import (
     InventoryOperationError,
-    get_current_stock,
     get_inventory,
     get_low_stock_products,
     get_out_of_stock_products,
@@ -17,6 +17,7 @@ from inventory.inventory_manager import (
     stock_in,
     stock_out,
 )
+from ui.design_system import CHART_AMBER, CHART_CORAL, CHART_GREEN, page_header, style_figure
 
 
 def _show_product_table(products: pd.DataFrame, show_status: bool = False) -> None:
@@ -31,13 +32,17 @@ def _show_product_table(products: pd.DataFrame, show_status: bool = False) -> No
     }).copy()
     if show_status and "Active" in display:
         display["Active"] = display["Active"].map({1: "Active", 0: "Inactive"})
-    st.dataframe(display, hide_index=True, use_container_width=True)
+    st.dataframe(display, hide_index=True, width="stretch")
 
 
 def render_inventory_management(database_error: str | None = None) -> None:
     """Render the inventory overview, stock operations, and transaction history."""
-    st.title("Inventory Management")
-    st.write("Track current quantities and record stock movements. Changes are saved in SQLite.")
+    page_header(
+        "Inventory Management",
+        "Monitor current quantities, stock health, and movement history.",
+        "Operations / Inventory",
+    )
+    st.caption("Confirmed stock movements are recorded in SQLite with their history.")
     if database_error:
         st.error(f"The inventory database could not be initialized: {database_error}")
         return
@@ -61,11 +66,32 @@ def render_inventory_management(database_error: str | None = None) -> None:
         metrics[2].metric("Low-stock products", summary["low_stock"])
         metrics[3].metric("Out-of-stock products", summary["out_of_stock"])
 
+        stock_groups = pd.DataFrame({
+            "Stock status": ["Healthy", "Low stock", "Out of stock"],
+            "Products": [summary["healthy_stock"], summary["low_stock"], summary["out_of_stock"]],
+        })
+        if int(stock_groups["Products"].sum()) > 0:
+            st.markdown("#### Active stock status")
+            figure = px.bar(stock_groups, x="Products", y="Stock status", orientation="h",
+                            color="Stock status", color_discrete_map={
+                                "Healthy": CHART_GREEN, "Low stock": CHART_AMBER, "Out of stock": CHART_CORAL,
+                            })
+            figure.update_layout(showlegend=False, yaxis={"categoryorder": "array", "categoryarray": ["Healthy", "Low stock", "Out of stock"]})
+            figure.update_traces(hovertemplate="%{y}: %{x:,} products<extra></extra>")
+            st.plotly_chart(style_figure(figure, 190), width="stretch")
+
         st.subheader("Current stock")
         if inventory.empty:
             st.info("There are no products in the inventory yet.")
         else:
-            _show_product_table(inventory, show_status=True)
+            overview = inventory.copy()
+            overview["stock_status"] = overview.apply(
+                lambda row: "Out of stock" if row["current_stock"] == 0
+                else "Low stock" if row["current_stock"] <= row["reorder_level"]
+                else "Healthy", axis=1,
+            )
+            overview = overview.rename(columns={"stock_status": "Stock status"})
+            _show_product_table(overview, show_status=True)
 
         low_stock, out_of_stock = st.columns(2)
         with low_stock:
@@ -197,7 +223,7 @@ def render_inventory_management(database_error: str | None = None) -> None:
                     "new_stock": "New stock", "reason": "Reason",
                     "transaction_date": "Date",
                 })
-                st.dataframe(display, hide_index=True, use_container_width=True)
+                st.dataframe(display, hide_index=True, width="stretch")
 
 
 def _product_label(inventory: pd.DataFrame, product_id: str) -> str:

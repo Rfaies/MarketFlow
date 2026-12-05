@@ -1,17 +1,21 @@
 """Streamlit page for supplier records and their product links."""
-import pandas as pd
 import streamlit as st
 
 from database.db import DatabaseError
 from suppliers.supplier_manager import (
-    add_supplier, get_products_by_supplier, get_supplier, list_suppliers,
+    SupplierInUseError, add_supplier, delete_supplier, get_products_by_supplier, get_supplier, list_suppliers,
     set_supplier_active, update_supplier,
 )
+from ui.design_system import page_header
 
 
 def render_supplier_management(database_error: str | None = None) -> None:
-    st.title("Supplier Management")
-    st.write("Manage supplier contact details and the products linked to each supplier.")
+    """Render supplier search, contact management, and product links."""
+    page_header(
+        "Supplier Management",
+        "Manage supplier contacts, status, and the products linked to each supplier.",
+        "Operations / Suppliers",
+    )
     if database_error:
         st.error(f"The supplier database could not be initialized: {database_error}")
         return
@@ -41,10 +45,12 @@ def render_supplier_management(database_error: str | None = None) -> None:
             "product_count": "Products", "is_active": "Status"})[
             ["Supplier ID", "Supplier name", "Contact person", "Phone", "Email", "Products", "Status"]].copy()
         display["Status"] = display["Status"].map({1: "Active", 0: "Inactive"})
-        st.dataframe(display, hide_index=True, use_container_width=True)
+        st.dataframe(display, hide_index=True, width="stretch")
 
     st.divider()
-    add_tab, edit_tab, detail_tab = st.tabs(["Add supplier", "Edit supplier", "Supplier details"])
+    add_tab, edit_tab, detail_tab, delete_tab = st.tabs([
+        "Add supplier", "Edit supplier", "Supplier details", "Delete supplier",
+    ])
     with add_tab:
         with st.form("add_supplier_form", clear_on_submit=True):
             name = st.text_input("Supplier name")
@@ -116,4 +122,37 @@ def render_supplier_management(database_error: str | None = None) -> None:
             else:
                 st.dataframe(products.rename(columns={"product_id": "Product ID", "product_name": "Product",
                     "category": "Category", "unit_price": "Unit price", "current_stock": "Current stock",
-                    "reorder_level": "Reorder level", "is_active": "Active"}), hide_index=True, use_container_width=True)
+                    "reorder_level": "Reorder level", "is_active": "Active"}), hide_index=True, width="stretch")
+
+    with delete_tab:
+        if suppliers.empty:
+            st.info("There are no suppliers to delete.")
+        else:
+            deletable = suppliers.loc[suppliers["product_count"] == 0]
+            if deletable.empty:
+                st.info("All suppliers are linked to products. Deactivate a supplier to preserve its links.")
+            else:
+                sid = st.selectbox(
+                    "Choose an unlinked supplier",
+                    deletable["supplier_id"].tolist(),
+                    format_func=lambda value: f"{value} — {deletable.loc[deletable.supplier_id == value, 'supplier_name'].iloc[0]}",
+                    key="delete_supplier_id",
+                )
+                supplier_name = deletable.loc[
+                    deletable["supplier_id"] == sid, "supplier_name"
+                ].iloc[0]
+                st.warning(
+                    f"This permanently deletes {supplier_name}. Suppliers linked to products cannot be deleted."
+                )
+                confirmed = st.checkbox(
+                    "I understand this supplier record will be permanently removed",
+                    key="confirm_supplier_delete",
+                )
+                if st.button("Delete supplier", disabled=not confirmed, key="delete_supplier"):
+                    try:
+                        delete_supplier(sid)
+                    except (SupplierInUseError, ValueError, DatabaseError) as error:
+                        st.error(f"Could not delete supplier: {error}")
+                    else:
+                        st.success(f"{supplier_name} was deleted.")
+                        st.rerun()

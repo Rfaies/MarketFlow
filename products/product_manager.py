@@ -183,7 +183,12 @@ def delete_product(
     database_path: Path = DATABASE_PATH,
     sales_csv: Path = SALES_CSV,
 ) -> None:
-    """Delete only products not referenced by the existing sales CSV."""
+    """Delete products without synthetic sales references or blocking DB history.
+
+    SQLite foreign keys also prevent deletion when recorded sales or inventory
+    transactions still reference the product. Deactivate products to preserve
+    those historical links.
+    """
     if sales_csv.exists():
         try:
             sales = pd.read_csv(sales_csv, usecols=["product_id"], dtype=str)
